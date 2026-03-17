@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBIO RWA Platform — Network Topology & Rail Architecture</title>
+<style>
+/* ── DASTech Design Tokens ───────────────────────────────────── */
+:root {
+  --dt-dark:    #1A2E1A;   /* deepest green-black */
+  --dt-forest:  #2D5628;   /* primary dark green */
+  --dt-primary: #4F7344;   /* main brand green */
+  --dt-mid:     #3D6B3C;   /* mid green */
+  --dt-sage:    #7AA86E;   /* light brand green */
+  --dt-mint:    #A8C89E;   /* very light green */
+  --dt-foam:    #EAF3EA;   /* near-white green */
+  --dt-white:   #FFFFFF;
+  --dt-bg:      #F4F9F4;   /* page background */
+  --dt-card:    #FFFFFF;
+  --dt-border:  #C5DCC0;
+  --dt-muted:   #5A7A58;
+  --dt-text:    #1A2E1A;
+  /* Accent - kept from brand for rail differentiation */
+  --gold:       #B8860B;
+  --gold-bg:    #FFF8E8;
+  --gold-bdr:   #D4A829;
+  --purple:     #5C3D99;
+  --purple-bg:  #F0EBFF;
+  --purple-bdr: #7C5CC6;
+  --blue:       #1A56A0;
+  --blue-bg:    #EBF3FF;
+  --blue-bdr:   #4A86D4;
+  --red:        #B91C1C;
+  --green-ok:   #166534;
+  --green-bg:   #DCFCE7;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--dt-bg);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--dt-text);
+  overflow-x: hidden;
+  font-size: 13px;
+}
+
+/* ── Header ───────────────────────────────────────────────────── */
+.header {
+  background: var(--dt-forest);
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+  border-bottom: 3px solid var(--dt-primary);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  box-shadow: 0 2px 12px rgba(45,86,40,0.3);
+}
+.header-bar {
+  background: var(--dt-forest);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 14px 24px;
+  gap: 16px;
+}
+.header-logo-block {
+  background: var(--dt-white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  min-width: 80px;
+}
+.header-logo-d {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--dt-primary);
+  line-height: 1;
+  letter-spacing: -2px;
+}
+.header-logo-text {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--dt-forest);
+  letter-spacing: 3px;
+}
+.header-sage-block {
+  background: var(--dt-sage);
+  width: 40px;
+  align-self: stretch;
+}
+.header-title { font-size: 17px; font-weight: 700; color: var(--dt-white); }
+.header-sub { font-size: 11px; color: var(--dt-mint); margin-top: 2px; }
+.header-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; align-items: center; }
+.badge {
+  font-size: 9px; padding: 3px 8px; border-radius: 10px;
+  font-weight: 700; letter-spacing: 1px; color: var(--dt-white);
+}
+
+/* ── Search + Controls bar ────────────────────────────────────── */
+.controls-bar {
+  background: var(--dt-white);
+  border-bottom: 2px solid var(--dt-border);
+  padding: 10px 24px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.search-box {
+  flex: 1; min-width: 200px; max-width: 320px;
+  border: 1.5px solid var(--dt-border);
+  border-radius: 6px;
+  padding: 7px 12px 7px 32px;
+  font-size: 12px;
+  background: var(--dt-bg);
+  color: var(--dt-text);
+  outline: none;
+  position: relative;
+}
+.search-box:focus { border-color: var(--dt-primary); box-shadow: 0 0 0 3px rgba(79,115,68,0.15); }
+.search-wrap { position: relative; }
+.search-wrap::before {
+  content: "🔍"; font-size: 11px;
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  pointer-events: none;
+}
+.filter-btn {
+  padding: 6px 12px;
+  border: 1.5px solid var(--dt-border);
+  border-radius: 6px;
+  background: var(--dt-white);
+  color: var(--dt-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.filter-btn:hover, .filter-btn.active {
+  background: var(--dt-primary);
+  border-color: var(--dt-primary);
+  color: var(--dt-white);
+}
+.ctrl-count { font-size: 11px; color: var(--dt-muted); margin-left: auto; white-space: nowrap; }
+
+/* ── Legend ───────────────────────────────────────────────────── */
+.legend {
+  display: flex; gap: 16px; padding: 8px 24px;
+  background: var(--dt-foam); border-bottom: 1px solid var(--dt-border);
+  flex-wrap: wrap;
+}
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--dt-muted); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+/* ── Topology layout ──────────────────────────────────────────── */
+.topology { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+
+/* ── Zones ────────────────────────────────────────────────────── */
+.zone { border: 2px solid; border-radius: 10px; overflow: hidden; transition: opacity 0.2s; }
+.zone.dimmed { opacity: 0.35; }
+.zone-header {
+  padding: 8px 16px; font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; display: flex; align-items: center;
+  gap: 8px; cursor: default;
+}
+.zone-content { padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; background: var(--dt-white); }
+
+/* Zone themes */
+.zone-external  { border-color: #94A3B8; }
+.zone-external  .zone-header { background: #F1F5F9; color: #64748B; }
+.zone-dmz       { border-color: var(--blue-bdr); }
+.zone-dmz       .zone-header { background: var(--blue-bg); color: var(--blue); }
+.zone-rails     { border-color: var(--gold-bdr); }
+.zone-rails     .zone-header { background: var(--gold-bg); color: var(--gold); }
+.zone-app       { border-color: var(--dt-primary); }
+.zone-app       .zone-header { background: var(--dt-foam); color: var(--dt-forest); }
+.zone-data      { border-color: var(--purple-bdr); }
+.zone-data      .zone-header { background: var(--purple-bg); color: var(--purple); }
+.zone-blockchain { border-color: var(--dt-mid); }
+.zone-blockchain .zone-header { background: var(--dt-foam); color: var(--dt-forest); }
+.zone-ops       { border-color: #94A3B8; }
+.zone-ops       .zone-header { background: #F8FAFC; color: #64748B; }
+
+/* ── Nodes ────────────────────────────────────────────────────── */
+.node {
+  background: var(--dt-white);
+  border: 1.5px solid var(--dt-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-width: 126px;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  user-select: none;
+}
+.node:hover {
+  border-color: var(--dt-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(79,115,68,0.2);
+}
+.node.active {
+  border-color: var(--dt-forest);
+  background: var(--dt-foam);
+  box-shadow: 0 0 0 3px rgba(79,115,68,0.15);
+}
+.node.hidden { display: none; }
+
+.node-title { font-size: 11px; font-weight: 700; color: var(--dt-dark); }
+.node-sub   { font-size: 9px;  color: var(--dt-muted); margin-top: 2px; line-height: 1.4; }
+.node-badge {
+  display: inline-block;
+  font-size: 8px; padding: 2px 7px; border-radius: 8px;
+  margin-top: 4px; font-weight: 700; letter-spacing: 0.5px;
+}
+
+/* Node type variants */
+.node-critical  { border-color: var(--red) !important; }
+.node-critical .node-title::before { content: "⚠ "; color: var(--red); }
+.node-taurus    { background: var(--blue-bg); border-color: var(--blue-bdr); }
+.node-taurus    .node-title { color: var(--blue); }
+.node-securitize{ background: var(--purple-bg); border-color: var(--purple-bdr); }
+.node-securitize .node-title { color: var(--purple); }
+.node-mavryk    { background: var(--dt-foam); border-color: var(--dt-primary); }
+.node-mavryk    .node-title { color: var(--dt-forest); }
+.node-mbg       { background: var(--gold-bg); border-color: var(--gold-bdr); }
+.node-mbg       .node-title { color: var(--gold); }
+.node-compliance { border-color: #16A34A; }
+.node-compliance .node-title { color: #166534; }
+
+/* ── MBG Banner ───────────────────────────────────────────────── */
+.mbg-banner {
+  background: var(--gold-bg);
+  border: 2px solid var(--gold-bdr);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin: 0 20px 10px;
+}
+.mbg-banner-title {
+  font-size: 11px; font-weight: 700; color: var(--gold); letter-spacing: 2px; margin-bottom: 8px;
+}
+.mbg-points { display: flex; flex-wrap: wrap; gap: 6px; }
+.mbg-point {
+  background: white; border: 1px solid var(--gold-bdr);
+  padding: 4px 10px; border-radius: 12px;
+  font-size: 10px; color: var(--gold);
+  font-weight: 600;
+}
+
+/* ── Data Flows ───────────────────────────────────────────────── */
+.flows { padding: 0 20px 16px; }
+.flows-title { font-size: 11px; font-weight: 700; color: var(--dt-muted); letter-spacing: 2px; margin-bottom: 10px; }
+.flow-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.flow-item {
+  background: var(--dt-white);
+  border-radius: 8px; padding: 10px 14px;
+  border-left: 4px solid;
+  border-top: 1px solid var(--dt-border);
+  border-right: 1px solid var(--dt-border);
+  border-bottom: 1px solid var(--dt-border);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.flow-item:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.08); transform: translateY(-1px); }
+.flow-item.open .flow-path { display: block; }
+.flow-name { font-size: 11px; font-weight: 700; color: var(--dt-dark); }
+.flow-path {
+  font-size: 10px; color: var(--dt-muted);
+  margin-top: 6px; font-family: 'Courier New', monospace;
+  line-height: 1.6; display: none;
+  background: var(--dt-foam);
+  padding: 8px; border-radius: 4px;
+  word-break: break-word;
+}
+.flow-toggle { font-size: 10px; color: var(--dt-primary); margin-top: 4px; }
+
+/* ── Detail Panel ─────────────────────────────────────────────── */
+.detail-panel {
+  position: fixed; right: 0; top: 0; bottom: 0; width: 380px;
+  background: var(--dt-white);
+  border-left: 3px solid var(--dt-primary);
+  transform: translateX(100%);
+  transition: transform 0.25s cubic-bezier(0.4,0,0.2,1);
+  overflow-y: auto;
+  z-index: 500;
+  box-shadow: -8px 0 32px rgba(45,86,40,0.12);
+}
+.detail-panel.open { transform: translateX(0); }
+.panel-header {
+  background: var(--dt-forest);
+  padding: 16px 20px;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  position: sticky; top: 0; z-index: 10;
+}
+.panel-header h3 { font-size: 14px; font-weight: 700; color: var(--dt-white); line-height: 1.3; }
+.panel-header-sub { font-size: 10px; color: var(--dt-mint); margin-top: 2px; }
+.panel-close {
+  cursor: pointer; font-size: 20px; color: var(--dt-mint);
+  width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: rgba(255,255,255,0.1);
+  flex-shrink: 0; transition: background 0.15s;
+}
+.panel-close:hover { background: rgba(255,255,255,0.2); }
+.panel-body { padding: 16px 20px; }
+.panel-section { margin-bottom: 16px; }
+.panel-section h4 {
+  font-size: 10px; font-weight: 700; color: var(--dt-primary);
+  letter-spacing: 1.5px; margin-bottom: 6px; text-transform: uppercase;
+  border-bottom: 1px solid var(--dt-border); padding-bottom: 4px;
+}
+.panel-text { font-size: 12px; color: var(--dt-text); line-height: 1.6; }
+.panel-code {
+  background: var(--dt-foam); border: 1px solid var(--dt-border);
+  border-radius: 6px; padding: 10px 12px;
+  font-family: 'Courier New', monospace; font-size: 11px;
+  color: var(--dt-forest); white-space: pre-wrap;
+  line-height: 1.6; overflow-x: auto;
+}
+.panel-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.panel-tag {
+  background: var(--dt-foam); border: 1px solid var(--dt-border);
+  padding: 3px 8px; border-radius: 10px;
+  font-size: 10px; color: var(--dt-muted); font-weight: 600;
+}
+.panel-tag.green { background: var(--green-bg); color: var(--green-ok); border-color: #86EFAC; }
+.panel-tag.gold  { background: var(--gold-bg); color: var(--gold); border-color: var(--gold-bdr); }
+.panel-tag.blue  { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-bdr); }
+.panel-tag.purple{ background: var(--purple-bg); color: var(--purple); border-color: var(--purple-bdr); }
+
+/* Endpoint table inside panel */
+.endpoint-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.endpoint-table th {
+  background: var(--dt-foam); padding: 6px 8px;
+  text-align: left; font-weight: 700; color: var(--dt-forest);
+  border: 1px solid var(--dt-border);
+}
+.endpoint-table td {
+  padding: 6px 8px; border: 1px solid var(--dt-border);
+  color: var(--dt-text); vertical-align: top;
+}
+.endpoint-table tr:nth-child(even) td { background: #FAFFFE; }
+.method {
+  display: inline-block; font-size: 9px; font-weight: 700;
+  padding: 1px 5px; border-radius: 3px; margin-right: 4px; font-family: monospace;
+}
+.method.GET  { background: #DCFCE7; color: #166534; }
+.method.POST { background: #DBEAFE; color: #1E40AF; }
+.method.WS   { background: #F3E8FF; color: #6B21A8; }
+
+/* Panel overlay */
+.panel-overlay {
+  position: fixed; inset: 0; background: rgba(26,46,26,0.3);
+  z-index: 490; opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+.panel-overlay.visible { opacity: 1; pointer-events: all; }
+
+/* ── Footer ───────────────────────────────────────────────────── */
+.footer {
+  background: var(--dt-forest); color: var(--dt-mint);
+  font-size: 10px; padding: 10px 24px;
+  display: flex; justify-content: space-between; align-items: center;
+  border-top: 2px solid var(--dt-primary);
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .flow-grid { grid-template-columns: 1fr; }
+  .detail-panel { width: 100%; }
+  .header-badges { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ─────────────────────────────────────────────────── -->
+<div class="header">
+  <div class="header-logo-block">
+    <div class="header-logo-d">D</div>
+    <div class="header-logo-text">DASTECH</div>
+  </div>
+  <div class="header-sage-block"></div>
+  <div class="header-bar">
+    <div>
+      <div class="header-title">MBIO RWA Platform — Network Topology & Rail Architecture</div>
+      <div class="header-sub">DASTech Consulting × MB.IO | v3.0 | Click any node for full details</div>
+    </div>
+    <div class="header-badges">
+      <span class="badge" style="background:#1A56A0">TAURUS RAIL</span>
+      <span class="badge" style="background:#5C3D99">SECURITIZE RAIL</span>
+      <span class="badge" style="background:#4F7344">MAVRYK PRIMARY</span>
+      <span class="badge" style="background:#B8860B">MBG TOKEN</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── CONTROLS ───────────────────────────────────────────────── -->
+<div class="controls-bar">
+  <div class="search-wrap">
+    <input type="text" class="search-box" id="searchBox" placeholder="Search nodes, APIs, services…" oninput="handleSearch(this.value)">
+  </div>
+  <button class="filter-btn active" onclick="filterZone('all',this)">All Zones</button>
+  <button class="filter-btn" onclick="filterZone('external',this)">External</button>
+  <button class="filter-btn" onclick="filterZone('dmz',this)">DMZ</button>
+  <button class="filter-btn" onclick="filterZone('rails',this)">Rails</button>
+  <button class="filter-btn" onclick="filterZone('app',this)">Application</button>
+  <button class="filter-btn" onclick="filterZone('data',this)">Data</button>
+  <button class="filter-btn" onclick="filterZone('blockchain',this)">Blockchain</button>
+  <button class="filter-btn" onclick="filterZone('ops',this)">Ops</button>
+  <div class="ctrl-count" id="nodeCount">42 nodes</div>
+</div>
+
+<!-- ── LEGEND ─────────────────────────────────────────────────── -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#1A56A0"></div>Taurus-CAPITAL Rail (EU/UAE)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#5C3D99"></div>Securitize Rail (US Investors)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#4F7344"></div>Mavryk Primary Rail</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#B8860B"></div>MBG Token Integration</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#B91C1C"></div>Critical Path</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#16A34A"></div>Compliance Gate</div>
+</div>
+
+<!-- ── TOPOLOGY ───────────────────────────────────────────────── -->
+<div class="topology">
+
+  <!-- EXTERNAL ZONE -->
+  <div class="zone zone-external" data-zone="external">
+    <div class="zone-header">🌐 EXTERNAL ZONE (UNTRUSTED)</div>
+    <div class="zone-content">
+      <div class="node" onclick="showDetail('investors')" data-tags="investor portal mobile web oauth siwe">
+        <div class="node-title">Investors</div>
+        <div class="node-sub">Web Portal · Mobile App</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">END USER</span>
+      </div>
+      <div class="node" onclick="showDetail('admin')" data-tags="admin dashboard vpn wireguard operator">
+        <div class="node-title">Admin Users</div>
+        <div class="node-sub">Dashboard · VPN Required</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">OPERATOR</span>
+      </div>
+      <div class="node" onclick="showDetail('kyc-providers')" data-tags="kyc jumio onfido securitize id identity verification">
+        <div class="node-title">KYC Providers</div>
+        <div class="node-sub">Jumio · Onfido · Securitize ID</div>
+        <span class="node-badge" style="background:#DCFCE7;color:#166534">COMPLIANCE</span>
+      </div>
+      <div class="node" onclick="showDetail('property-oracles')" data-tags="oracle jll cbre yardi property valuation nav">
+        <div class="node-title">Property Oracles</div>
+        <div class="node-sub">JLL · CBRE · Yardi</div>
+        <span class="node-badge" style="background:#FFF8E8;color:#B8860B">NAV DATA</span>
+      </div>
+      <div class="node" onclick="showDetail('blockchain-rpc')" data-tags="rpc alchemy infura arbitrum ethereum node">
+        <div class="node-title">Blockchain RPC</div>
+        <div class="node-sub">Alchemy · Infura · Arbitrum</div>
+        <span class="node-badge" style="background:#EBF3FF;color:#1A56A0">RPC NODE</span>
+      </div>
+      <div class="node" onclick="showDetail('chainlink')" data-tags="chainlink oracle price feed automation ccip">
+        <div class="node-title">Chainlink Oracles</div>
+        <div class="node-sub">Price Feeds · CCIP · Automation</div>
+        <span class="node-badge" style="background:#EBF3FF;color:#1A56A0">ORACLE</span>
+      </div>
+      <div class="node" onclick="showDetail('fiat-rails')" data-tags="circle bridge fiat ach sepa wire usdc stablecoin">
+        <div class="node-title">Fiat Rails</div>
+        <div class="node-sub">Circle · Bridge.xyz · Bank API</div>
+        <span class="node-badge" style="background:#F0EBFF;color:#5C3D99">FIAT</span>
+      </div>
+      <div class="node" onclick="showDetail('aml-providers')" data-tags="aml chainalysis elliptic ofac sanctions screening">
+        <div class="node-title">AML Providers</div>
+        <div class="node-sub">Chainalysis · Elliptic · OFAC</div>
+        <span class="node-badge" style="background:#DCFCE7;color:#166534">AML</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DMZ LAYER -->
+  <div class="zone zone-dmz" data-zone="dmz">
+    <div class="zone-header">🛡️ DMZ / EDGE LAYER</div>
+    <div class="zone-content">
+      <div class="node node-critical" onclick="showDetail('cloudflare')" data-tags="cloudflare waf ddos firewall owasp edge cdn tls">
+        <div class="node-title">Firewall + WAF</div>
+        <div class="node-sub">Cloudflare · DDoS L3/L4/L7</div>
+        <span class="node-badge" style="background:#FEE2E2;color:#B91C1C">OWASP RULES</span>
+      </div>
+      <div class="node" onclick="showDetail('cdn')" data-tags="cdn cloudflare cache static assets edge">
+        <div class="node-title">CDN</div>
+        <div class="node-sub">Cloudflare · Global Edge · Cache</div>
+        <span class="node-badge" style="background:#EBF3FF;color:#1A56A0">EDGE</span>
+      </div>
+      <div class="node" onclick="showDetail('load-balancer')" data-tags="load balancer aws alb nlb ssl termination">
+        <div class="node-title">Load Balancer</div>
+        <div class="node-sub">AWS ALB/NLB · SSL Termination</div>
+        <span class="node-badge" style="background:#EBF3FF;color:#1A56A0">AWS</span>
+      </div>
+      <div class="node node-critical" onclick="showDetail('api-gateway')" data-tags="kong api gateway rate limit jwt oauth2 auth authentication">
+        <div class="node-title">API Gateway</div>
+        <div class="node-sub">Kong Enterprise · Rate Limit</div>
+        <span class="node-badge" style="background:#FEE2E2;color:#B91C1C">JWT / OAuth2</span>
+      </div>
+      <div class="node" onclick="showDetail('auth-service')" data-tags="auth oauth2 siwe jwt token session nextauth">
+        <div class="node-title">Auth Service</div>
+        <div class="node-sub">OAuth2 · SIWE · JWT Tokens</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">AUTH</span>
+      </div>
+      <div class="node" onclick="showDetail('vpn')" data-tags="vpn wireguard admin bastion access secure">
+        <div class="node-title">VPN Gateway</div>
+        <div class="node-sub">WireGuard · Admin Access · Audit</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">ZERO TRUST</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ISSUANCE RAILS -->
+  <div class="zone zone-rails" data-zone="rails">
+    <div class="zone-header">⚡ ISSUANCE RAILS + COMPLIANCE MIDDLEWARE</div>
+    <div class="zone-content">
+      <div class="node node-taurus" onclick="showDetail('taurus')" data-tags="taurus capital erc-3643 issuance eu uae singapore finma swiss">
+        <div class="node-title">Taurus-CAPITAL</div>
+        <div class="node-sub">ERC-3643 · Issuance Engine</div>
+        <span class="node-badge" style="background:#1A56A0;color:white">EU/UAE/SG RAIL</span>
+      </div>
+      <div class="node node-taurus" onclick="showDetail('taurus-protect')" data-tags="taurus protect hsm custody institutional mpc key management">
+        <div class="node-title">Taurus-PROTECT</div>
+        <div class="node-sub">HSM Custody · Institutional MPC</div>
+        <span class="node-badge" style="background:#1A56A0;color:white">FINMA REGULATED</span>
+      </div>
+      <div class="node node-securitize" onclick="showDetail('securitize')" data-tags="securitize us investor rail kyc aml reg d sec broker dealer">
+        <div class="node-title">Securitize Platform</div>
+        <div class="node-sub">US Investor Rail · KYC/AML</div>
+        <span class="node-badge" style="background:#5C3D99;color:white">SEC TRANSFER AGENT</span>
+      </div>
+      <div class="node node-securitize" onclick="showDetail('securitize-id')" data-tags="securitize id reusable kyc accreditation reg d reg s">
+        <div class="node-title">Securitize ID</div>
+        <div class="node-sub">Reusable KYC · Accreditation</div>
+        <span class="node-badge" style="background:#5C3D99;color:white">REG D / REG S</span>
+      </div>
+      <div class="node node-mavryk" onclick="showDetail('mavryk')" data-tags="mavryk fa2 dao blockchain governance primary rail">
+        <div class="node-title">Mavryk L1</div>
+        <div class="node-sub">FA2 Contracts · DAO Native</div>
+        <span class="node-badge" style="background:#4F7344;color:white">PRIMARY RAIL</span>
+      </div>
+      <div class="node node-mbg" onclick="showDetail('mbg-gate')" data-tags="mbg access gate staking tier whitelist platform access">
+        <div class="node-title">MBG Access Gate</div>
+        <div class="node-sub">Staking Tier → Whitelist</div>
+        <span class="node-badge" style="background:#B8860B;color:white">MBG UTILITY</span>
+      </div>
+      <div class="node node-mavryk" onclick="showDetail('ccip')" data-tags="ccip chainlink layerzero bridge cross-chain interoperability">
+        <div class="node-title">CCIP Bridge</div>
+        <div class="node-sub">Chainlink CCIP · LayerZero V2</div>
+        <span class="node-badge" style="background:#4F7344;color:white">CROSS-CHAIN</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION LAYER -->
+  <div class="zone zone-app" data-zone="app">
+    <div class="zone-header">⚙️ APPLICATION LAYER — Kubernetes + Istio Service Mesh · mTLS</div>
+    <div class="zone-content">
+      <div class="node node-critical node-compliance" onclick="showDetail('kyc-service')" data-tags="kyc aml service jumio chainalysis eas attestation compliance">
+        <div class="node-title">KYC/AML Service</div>
+        <div class="node-sub">Jumio · Chainalysis · EAS</div>
+        <span class="node-badge" style="background:#DCFCE7;color:#166534">COMPLIANCE GATE</span>
+      </div>
+      <div class="node node-critical node-compliance" onclick="showDetail('compliance-orch')" data-tags="compliance orchestrator rules engine erc-3643 jurisdiction ofac">
+        <div class="node-title">Compliance Orchestrator</div>
+        <div class="node-sub">Rules Engine · ERC-3643 · OFAC</div>
+        <span class="node-badge" style="background:#DCFCE7;color:#166534">COMPLIANCE GATE</span>
+      </div>
+      <div class="node" onclick="showDetail('yield-calc')" data-tags="yield calculator merkle tree daily snapshot rental income yardi">
+        <div class="node-title">Yield Calculator</div>
+        <div class="node-sub">Merkle Tree · Daily Snapshot</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">YIELD ENGINE</span>
+      </div>
+      <div class="node" onclick="showDetail('nav-service')" data-tags="nav service valuation engine twap price oracle chainlink">
+        <div class="node-title">NAV Service</div>
+        <div class="node-sub">Valuation Engine · TWAP · Oracle</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">PRICING</span>
+      </div>
+      <div class="node" onclick="showDetail('trading-engine')" data-tags="trading engine 0x order matching dvp settlement rust">
+        <div class="node-title">Trading Engine</div>
+        <div class="node-sub">0x Order Matching · DVP · Rust</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">MARKETPLACE</span>
+      </div>
+      <div class="node" onclick="showDetail('issuance-manager')" data-tags="issuance manager token minting usdc escrow allocation rounds">
+        <div class="node-title">Issuance Manager</div>
+        <div class="node-sub">Token Minting · USDC Escrow</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">ISSUANCE</span>
+      </div>
+      <div class="node" onclick="showDetail('notification')" data-tags="notification service email push sms fcm apns">
+        <div class="node-title">Notification Service</div>
+        <div class="node-sub">Email · Push (FCM/APNs) · SMS</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">MESSAGING</span>
+      </div>
+      <div class="node" onclick="showDetail('indexer')" data-tags="blockchain indexer the graph event sync subgraph postgresql">
+        <div class="node-title">Blockchain Indexer</div>
+        <div class="node-sub">The Graph · Event Sync</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">INDEXER</span>
+      </div>
+      <div class="node node-mbg" onclick="showDetail('mbg-governance')" data-tags="mbg governance snapshot quadratic vote 24hr delay timelock">
+        <div class="node-title">MBG Governance</div>
+        <div class="node-sub">Snapshot.org · Quadratic Vote</div>
+        <span class="node-badge" style="background:#B8860B;color:white">24hr DELAY</span>
+      </div>
+      <div class="node" onclick="showDetail('fiat-gateway')" data-tags="fiat gateway circle bridge ach sepa wire usdc conversion">
+        <div class="node-title">Fiat Gateway</div>
+        <div class="node-sub">Circle · Bridge.xyz · ACH/SEPA</div>
+        <span class="node-badge" style="background:#F0EBFF;color:#5C3D99">ON/OFF RAMP</span>
+      </div>
+      <div class="node" onclick="showDetail('tax-service')" data-tags="tax reporting taxbit 1099 k-1 us investors reporting">
+        <div class="node-title">Tax Reporting</div>
+        <div class="node-sub">TaxBit · 1099/K-1 · US Investors</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">TAX</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA LAYER -->
+  <div class="zone zone-data" data-zone="data">
+    <div class="zone-header">💾 DATA LAYER</div>
+    <div class="zone-content">
+      <div class="node node-critical" onclick="showDetail('postgres')" data-tags="postgresql database primary transactional replica pitr">
+        <div class="node-title">PostgreSQL 15</div>
+        <div class="node-sub">Primary DB · 1P + 2 Replicas · PITR</div>
+        <span class="node-badge" style="background:#F0EBFF;color:#5C3D99">TRANSACTIONAL</span>
+      </div>
+      <div class="node" onclick="showDetail('timescale')" data-tags="timescaledb time series nav price history retention">
+        <div class="node-title">TimescaleDB</div>
+        <div class="node-sub">NAV/Price History · 7yr Retention</div>
+        <span class="node-badge" style="background:#F0EBFF;color:#5C3D99">TIME-SERIES</span>
+      </div>
+      <div class="node" onclick="showDetail('redis')" data-tags="redis cluster cache session rate limit attestation ttl">
+        <div class="node-title">Redis Cluster</div>
+        <div class="node-sub">6-node · 15min Attestation TTL</div>
+        <span class="node-badge" style="background:#F0EBFF;color:#5C3D99">SESSION CACHE</span>
+      </div>
+      <div class="node node-critical" onclick="showDetail('kafka')" data-tags="kafka event streaming message queue async jobs event bus">
+        <div class="node-title">Apache Kafka</div>
+        <div class="node-sub">Event Streaming · Async Jobs</div>
+        <span class="node-badge" style="background:#F0EBFF;color:#5C3D99">EVENT BUS</span>
+      </div>
+      <div class="node" onclick="showDetail('elasticsearch')" data-tags="elasticsearch audit logs search compliance 7yr archive siem">
+        <div class="node-title">Elasticsearch</div>
+        <div class="node-sub">Audit Logs · Search · 7yr Archive</div>
+        <span class="node-badge" style="background:#F0EBFF;color:#5C3D99">SEARCH</span>
+      </div>
+      <div class="node" onclick="showDetail('s3')" data-tags="s3 gcs object storage kyc docs merkle snapshots backup">
+        <div class="node-title">S3 / GCS</div>
+        <div class="node-sub">KYC Docs · Merkle Snapshots</div>
+        <span class="node-badge" style="background:#F0EBFF;color:#5C3D99">OBJECT STORE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOCKCHAIN LAYER -->
+  <div class="zone zone-blockchain" data-zone="blockchain">
+    <div class="zone-header">⛓️ BLOCKCHAIN LAYER — Arbitrum One (L2) + Mavryk (DAO)</div>
+    <div class="zone-content">
+      <div class="node node-critical" onclick="showDetail('property-token')" data-tags="propertytoken erc-3643 arbitrum rwa token real estate">
+        <div class="node-title">PropertyToken.sol</div>
+        <div class="node-sub">ERC-3643 · Arbitrum One</div>
+        <span class="node-badge" style="background:#4F7344;color:white">RWA TOKEN</span>
+      </div>
+      <div class="node" onclick="showDetail('yield-dist')" data-tags="yield distributor merkle claims usdc 90 day expiry">
+        <div class="node-title">YieldDistributor.sol</div>
+        <div class="node-sub">Merkle Claims · USDC · 90d Expiry</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">YIELD</span>
+      </div>
+      <div class="node node-compliance" onclick="showDetail('identity-reg')" data-tags="identity registry wallet kyc mapping eas attestation">
+        <div class="node-title">IdentityRegistry.sol</div>
+        <div class="node-sub">Wallet ↔ KYC Mapping · EAS</div>
+        <span class="node-badge" style="background:#DCFCE7;color:#166534">COMPLIANCE</span>
+      </div>
+      <div class="node node-compliance" onclick="showDetail('compliance-module')" data-tags="compliance module jurisdiction rules reg d ofac transfer restriction">
+        <div class="node-title">ComplianceModule.sol</div>
+        <div class="node-sub">Jurisdiction Rules · Reg D · OFAC</div>
+        <span class="node-badge" style="background:#DCFCE7;color:#166534">COMPLIANCE</span>
+      </div>
+      <div class="node" onclick="showDetail('issuance-manager-sol')" data-tags="issuance manager sol mint dvp allocation usdc escrow">
+        <div class="node-title">IssuanceManager.sol</div>
+        <div class="node-sub">Mint · DVP · USDC Escrow</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">ISSUANCE</span>
+      </div>
+      <div class="node" onclick="showDetail('secondary-market')" data-tags="secondary market 0x dvp t+0 settlement order matching">
+        <div class="node-title">SecondaryMarket.sol</div>
+        <div class="node-sub">0x DVP · T+0 Settlement</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">TRADING</span>
+      </div>
+      <div class="node" onclick="showDetail('governance-module')" data-tags="governance module token holder voting quorum timelock">
+        <div class="node-title">GovernanceModule.sol</div>
+        <div class="node-sub">Token Holder Voting · Timelock</div>
+        <span class="node-badge" style="background:#EAF3EA;color:#2D5628">GOVERNANCE</span>
+      </div>
+      <div class="node node-mbg" onclick="showDetail('mbg-token')" data-tags="mbg erc-20 governance staking utility token ethereum mainnet">
+        <div class="node-title">MBG ERC-20</div>
+        <div class="node-sub">Governance · Staking · Utility</div>
+        <span class="node-badge" style="background:#B8860B;color:white">$MBG TOKEN</span>
+      </div>
+      <div class="node node-mbg" onclick="showDetail('mbg-staking')" data-tags="mbg staking 11 tiers apy lock-in platform access">
+        <div class="node-title">MBGStaking.sol</div>
+        <div class="node-sub">11 Tiers · 20-29% APY</div>
+        <span class="node-badge" style="background:#B8860B;color:white">STAKING</span>
+      </div>
+      <div class="node node-mbg" onclick="showDetail('mbg-snapshot')" data-tags="mbg snapshot voting quadratic sqrt flash loan protection">
+        <div class="node-title">MBGSnapshotVoting.sol</div>
+        <div class="node-sub">Quadratic · 24hr Delay · 72hr Lock</div>
+        <span class="node-badge" style="background:#B8860B;color:white">VOTING</span>
+      </div>
+      <div class="node" onclick="showDetail('fireblocks')" data-tags="fireblocks mpc custody insurance soc2 hardware key 4-of-7">
+        <div class="node-title">Fireblocks MPC</div>
+        <div class="node-sub">$30M Insurance · SOC2 · 4-of-7</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">CUSTODY</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPS LAYER -->
+  <div class="zone zone-ops" data-zone="ops">
+    <div class="zone-header">🔍 OBSERVABILITY + SECURITY OPS</div>
+    <div class="zone-content">
+      <div class="node" onclick="showDetail('datadog')" data-tags="datadog apm tracing dashboards sla monitoring metrics">
+        <div class="node-title">Datadog</div>
+        <div class="node-sub">APM · Dashboards · Tracing</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">APM</span>
+      </div>
+      <div class="node" onclick="showDetail('elk')" data-tags="elk stack logging siem compliance audit elasticsearch kibana logstash">
+        <div class="node-title">ELK Stack</div>
+        <div class="node-sub">Logging · SIEM · Compliance</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">SIEM</span>
+      </div>
+      <div class="node" onclick="showDetail('pagerduty')" data-tags="pagerduty alerting on-call war room escalation sev1">
+        <div class="node-title">PagerDuty</div>
+        <div class="node-sub">Alerting · On-Call · War Room</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">ALERTING</span>
+      </div>
+      <div class="node" onclick="showDetail('vault')" data-tags="hashicorp vault secrets rotation key management dynamic">
+        <div class="node-title">HashiCorp Vault</div>
+        <div class="node-sub">Secrets · Auto-Rotation</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">SECRETS</span>
+      </div>
+      <div class="node" onclick="showDetail('github-actions')" data-tags="github actions ci cd pipeline deploy test smart contract">
+        <div class="node-title">GitHub Actions</div>
+        <div class="node-sub">CI/CD · Contract Deploy · Tests</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">CI/CD</span>
+      </div>
+      <div class="node" onclick="showDetail('sentry')" data-tags="sentry error tracking frontend api monitoring">
+        <div class="node-title">Sentry</div>
+        <div class="node-sub">Error Tracking · Frontend + API</div>
+        <span class="node-badge" style="background:#F1F5F9;color:#475569">ERRORS</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── MBG BANNER ──────────────────────────────────────────────── -->
+<div class="mbg-banner">
+  <div class="mbg-banner-title">⚡ MBG TOKEN INTEGRATION POINTS</div>
+  <div class="mbg-points">
+    <span class="mbg-point" onclick="showDetail('mbg-gate')" style="cursor:pointer">🔐 Staking Tier → Platform Access Gate</span>
+    <span class="mbg-point" onclick="showDetail('mbg-governance')" style="cursor:pointer">🗳️ Quadratic Governance (Snapshot.org)</span>
+    <span class="mbg-point" onclick="showDetail('mbg-token')" style="cursor:pointer">💸 Up to 23% Trading Fee Discount</span>
+    <span class="mbg-point" onclick="showDetail('mbg-staking')" style="cursor:pointer">⏰ Yield Priority Windows by Tier</span>
+    <span class="mbg-point" onclick="showDetail('taurus-protect')" style="cursor:pointer">🏦 Taurus-PROTECT Institutional Custody</span>
+    <span class="mbg-point" onclick="showDetail('mbg-token')" style="cursor:pointer">🔄 10% RWA Revenue → MBG Buyback + Burn</span>
+    <span class="mbg-point">🌐 DeFi Composability (Post-Launch LP Pools)</span>
+    <span class="mbg-point">🏨 Ritz-Carlton Access Perks by Tier</span>
+  </div>
+</div>
+
+<!-- ── DATA FLOWS ─────────────────────────────────────────────── -->
+<div class="flows">
+  <div class="flows-title">KEY DATA FLOWS — Click to expand</div>
+  <div class="flow-grid">
+    <div class="flow-item" style="border-color:#4F7344" onclick="toggleFlow(this)">
+      <div class="flow-name">1. Investor Onboarding (Taurus Rail)</div>
+      <div class="flow-toggle">▼ Show flow</div>
+      <div class="flow-path">Investor → CDN → Kong API Gateway → Auth Service (JWT)
+→ KYC/AML Service → Jumio verification → Chainalysis AML
+→ EAS on-chain attestation → IdentityRegistry.sol
+→ MBGAccessGate.sol tier check (Tier 3+ = 5,000 MBG)
+→ Taurus-CAPITAL whitelist API → INVESTOR_WHITELISTED webhook
+→ PostgreSQL cap table update → Kafka → Notification Service</div>
+    </div>
+    <div class="flow-item" style="border-color:#5C3D99" onclick="toggleFlow(this)">
+      <div class="flow-name">2. US Investor Onboarding (Securitize Rail)</div>
+      <div class="flow-toggle">▼ Show flow</div>
+      <div class="flow-path">Investor → Securitize Platform → Securitize ID KYC
+→ Accreditation check (Reg D / Reg S)
+→ INVESTOR_VERIFIED webhook → MB platform bridge
+→ IdentityRegistry.sol.registerIdentity(wallet, claimHash)
+→ MBG tier check → PropertyToken allocation
+→ IssuanceManager.sol mint → Kafka → Notification</div>
+    </div>
+    <div class="flow-item" style="border-color:#1A56A0" onclick="toggleFlow(this)">
+      <div class="flow-name">3. Token Purchase Flow</div>
+      <div class="flow-toggle">▼ Show flow</div>
+      <div class="flow-path">Investor → Kong → Trading Engine (order placed)
+→ Redis compliance cache (15-min attestation TTL)
+→ ComplianceModule.sol check (EIP-712 signed attestation)
+→ IssuanceManager.sol DVP atomic settlement
+→ Fireblocks MPC sign → Arbitrum One broadcast (Alchemy RPC)
+→ The Graph indexes Transfer event → PostgreSQL sync
+→ Kafka: transaction.confirmed → Notification Service</div>
+    </div>
+    <div class="flow-item" style="border-color:#B8860B" onclick="toggleFlow(this)">
+      <div class="flow-name">4. Daily Yield Distribution</div>
+      <div class="flow-toggle">▼ Show flow</div>
+      <div class="flow-path">Daily cron → Yield Calculator Service
+→ Yardi API: rental income data (gross rent, expenses, occupancy)
+→ The Graph: current holder balances (snapshot at block)
+→ Pro-rata yield calc: rentalIncome / totalSupply × balance
+→ Merkle tree generated → S3 snapshot stored
+→ YieldDistributor.sol.updateRoot(merkleRoot) on-chain
+→ Kafka event → Push notifications (yield claimable)
+→ Investor claims: Merkle proof → USDC transfer confirmed</div>
+    </div>
+    <div class="flow-item" style="border-color:#16A34A" onclick="toggleFlow(this)">
+      <div class="flow-name">5. MBG Governance Flow</div>
+      <div class="flow-toggle">▼ Show flow</div>
+      <div class="flow-path">Proposal submitted → min MBG balance check
+→ Snapshot.org published (Snapshot.js SDK)
+→ 24-hour voting delay (flash loan protection)
+→ 3-day voting: quadratic weight = √MBG staked
+→ Snapshot webhook → /v1/governance/webhook/snapshot
+→ 72-hour timelock on GovernanceModule.sol
+→ GovernanceModule.sol.execute() → on-chain action</div>
+    </div>
+    <div class="flow-item" style="border-color:#B91C1C" onclick="toggleFlow(this)">
+      <div class="flow-name">6. Secondary Market Trade</div>
+      <div class="flow-toggle">▼ Show flow</div>
+      <div class="flow-path">Order → Kong → Trading Engine (off-chain match)
+→ Compliance Oracle (EIP-712 signed attestation)
+→ SecondaryMarket.sol DVP (USDC↔Token atomic swap)
+→ Fireblocks MPC sign → Arbitrum broadcast
+→ Batch settlement → Elasticsearch audit log
+→ Kafka event → Notifications (buyer + seller)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────── -->
+<div class="footer">
+  <span>DASTech Consulting · 1001080170 Ontario Ltd. · Jason Da Silva</span>
+  <span>MBIO RWA Platform Topology v3.0 · March 2026</span>
+</div>
+
+<!-- ── DETAIL PANEL OVERLAY ───────────────────────────────────── -->
+<div class="panel-overlay" id="panelOverlay" onclick="closeDetail()"></div>
+
+<!-- ── DETAIL PANEL ───────────────────────────────────────────── -->
+<div class="detail-panel" id="detailPanel">
+  <div class="panel-header">
+    <div>
+      <h3 id="panelTitle">Node Details</h3>
+      <div class="panel-header-sub" id="panelSubtitle"></div>
+    </div>
+    <span class="panel-close" onclick="closeDetail()">✕</span>
+  </div>
+  <div class="panel-body" id="panelBody"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   NODE DETAIL DATABASE
+═══════════════════════════════════════════════════════════════ */
+const NODES = {
+
+'investors': {
+  title: 'Investors', subtitle: 'End-user access channels',
+  sections: [
+    { h: 'CHANNELS', text: 'Web Portal (Next.js 14 App Router, SSR), Mobile App (React Native iOS/Android). Auth via NextAuth.js — OAuth2 email login or Sign-In with Ethereum (SIWE) wallet authentication.' },
+    { h: 'WALLET SUPPORT', tags: ['MetaMask','WalletConnect','Coinbase Wallet','Ledger (HW)','ERC-4337 Abstract'] },
+    { h: 'GASLESS TXS', text: 'ERC-4337 Account Abstraction enables gasless transactions for non-crypto-native investors. Platform sponsors gas via Paymaster contract.' },
+    { h: 'FEATURES', tags: ['Portfolio Dashboard','Live NAV','Yield Claims','Secondary Market','Governance Voting','KYC Status','MBG Staking'] }
+  ]
+},
+
+'admin': {
+  title: 'Admin Users', subtitle: 'Platform operator console',
+  sections: [
+    { h: 'ACCESS', text: 'All admin access requires WireGuard VPN + hardware security key (YubiKey). Admin dashboard built in React 18 with role-based access control (RBAC).' },
+    { h: 'ROLES', tags: ['Platform Operator','Compliance Officer','Taurus Agent','Securitize Agent','Property Manager','Finance Admin','Read-Only Audit'] },
+    { h: 'CAPABILITIES', text: 'Token issuance management, KYC review queue, forced transfers (regulatory), compliance rule updates, cap table management, yield distribution triggers.' },
+    { h: 'AUDIT', text: 'All admin actions logged to Elasticsearch with immutable audit trail (7-year retention). PagerDuty alerts on anomalous admin activity patterns.' }
+  ]
+},
+
+'kyc-providers': {
+  title: 'KYC Providers', subtitle: 'Identity verification layer',
+  sections: [
+    { h: 'PRIMARY — JUMIO', text: 'Document verification (passport, national ID, driver\'s license). Liveness detection. ~3 min automated KYC for most jurisdictions. Webhook: ID_CHECK_COMPLETED → triggers EAS attestation.' },
+    { h: 'ALTERNATIVE — ONFIDO', text: 'Backup KYC provider for jurisdictions where Jumio has lower accuracy. Same webhook structure.' },
+    { h: 'US RAIL — SECURITIZE ID', text: 'Reusable identity credential. Once KYC\'d on Securitize, investors carry credential across all Securitize-registered offerings. Reg D accreditation verification included.' },
+    { h: 'ON-CHAIN ATTESTATION', code: '// After KYC pass → EAS attestation\neas.attest({\n  schema: IDENTITY_SCHEMA_UID,\n  data: { recipient: walletAddress,\n    country: "AE", kycLevel: 2,\n    expiry: Date.now() + 365*24*3600000\n  }\n})' }
+  ]
+},
+
+'property-oracles': {
+  title: 'Property Oracles', subtitle: 'Real-world valuation data feeds',
+  sections: [
+    { h: 'PROVIDERS', tags: ['JLL (primary valuator)','CBRE (independent verification)','Yardi (property mgmt)','Savills (backup)'] },
+    { h: 'YARDI INTEGRATION', text: 'Real-time property management: gross rent, occupancy %, operating expenses, maintenance costs. Daily feed → Yield Calculator service. Webhook: RENT_COLLECTED.' },
+    { h: 'VALUATION ORACLE', text: 'Monthly professional appraisal from JLL. Cross-verified against CBRE. NAV Service applies 1-hour TWAP across 3 data sources. 5% circuit breaker pauses trading on sharp NAV deviations.' },
+    { h: 'API ENDPOINTS', code: 'GET /v1/property/:id/nav\nGET /v1/property/:id/yield-rate\nGET /v1/property/:id/occupancy\nPOST /v1/yield/webhook/property\n   ← Yardi RENT_COLLECTED event' }
+  ]
+},
+
+'blockchain-rpc': {
+  title: 'Blockchain RPC', subtitle: 'Ethereum/Arbitrum node infrastructure',
+  sections: [
+    { h: 'PROVIDERS', tags: ['Alchemy (primary)','Infura (fallback)','Arbitrum Sequencer RPC','Self-hosted nodes (backup)'] },
+    { h: 'CONFIGURATION', text: 'Load-balanced across 3 Alchemy endpoints. Automatic failover to Infura if Alchemy latency > 500ms. Self-hosted Geth nodes for critical operations (large transactions).' },
+    { h: 'RATE LIMITS', text: 'Alchemy Growth tier: 330M compute units/month. Dedicated endpoints for: transaction broadcast, event subscriptions, archive queries. The Graph used for all historical event queries.' }
+  ]
+},
+
+'chainlink': {
+  title: 'Chainlink Oracles', subtitle: 'Decentralized oracle network',
+  sections: [
+    { h: 'SERVICES USED', tags: ['Data Feeds (price)','CCIP (cross-chain)','Automation (keepers)','VRF (randomness, future)','Custom valuation oracle'] },
+    { h: 'PRICE FEEDS', text: 'ETH/USD, USDC/USD, BTC/USD used for portfolio valuations. 1-hour TWAP to prevent flash loan manipulation. Circuit breakers at 5% single-round deviation.' },
+    { h: 'CCIP BRIDGE', text: 'Cross-chain token delivery: Ethereum Mainnet ↔ Arbitrum One ↔ Mavryk ↔ Polygon. Chainlink CCIP is primary; LayerZero V2 as fallback.' },
+    { h: 'AUTOMATION', text: 'Chainlink Keepers trigger daily yield snapshots, monthly NAV updates, and KYC expiry checks automatically on-chain.' }
+  ]
+},
+
+'fiat-rails': {
+  title: 'Fiat Rails', subtitle: 'USD/USDC on-ramp and off-ramp',
+  sections: [
+    { h: 'ON-RAMP (Circle)', text: 'ACH (US), SEPA (EU), wire transfer → USDC. Circle Payments API. Settlement T+1 for ACH, T+0 for wire. Webhook: PAYMENT_CONFIRMED → triggers IssuanceManager.sol mint.' },
+    { h: 'OFF-RAMP (Bridge.xyz)', text: 'USDC yield withdrawals → USD/AED/EUR bank accounts. Bridge.xyz handles FX and local banking rails in 30+ countries. Circle also used for institutional off-ramp.' },
+    { h: 'API ENDPOINTS', code: 'POST /v1/fiat/onramp\n  → Create payment intent (ACH/wire/SEPA)\nPOST /v1/fiat/offramp\n  → Initiate withdrawal to bank\nPOST /v1/fiat/webhook/circle\n  ← Circle PAYMENT_CONFIRMED event' }
+  ]
+},
+
+'aml-providers': {
+  title: 'AML Providers', subtitle: 'Anti-money laundering screening',
+  sections: [
+    { h: 'CHAINALYSIS (PRIMARY)', text: 'Real-time blockchain transaction monitoring. Wallet risk scoring (0-10). OFAC sanctions list checking on every transfer. Webhook: ALERT_TRIGGERED → auto-pause investor transfers.' },
+    { h: 'ELLIPTIC (SECONDARY)', text: 'Cross-chain AML screening (BTC, ETH, Tron, and 50+ networks). Used for investors coming from non-EVM chains.' },
+    { h: 'OFAC / SANCTIONS', text: 'OFAC SDN list checked at KYC onboarding AND on every transaction. Geo-blocking of sanctioned countries at Cloudflare WAF level. Compliance Orchestrator maintains local sanctions cache (updated every 4 hours).' }
+  ]
+},
+
+'cloudflare': {
+  title: 'Cloudflare WAF + DDoS', subtitle: 'Edge security (CRITICAL PATH)',
+  sections: [
+    { h: 'WAF RULES', tags: ['OWASP Top 10','SQL Injection','XSS prevention','Custom RWA rate rules','Bot protection','API abuse detection'] },
+    { h: 'DDOS PROTECTION', text: 'Layer 3/4: BGP anycast, 100Tbps network capacity. Layer 7: HTTP flood, slowloris, application-level DDoS. Auto-mitigation with 0-second to 60-second activation.' },
+    { h: 'GEO BLOCKING', text: 'OFAC sanctioned countries blocked at network edge: DPRK, Iran, Syria, Cuba, Russia (financial services). Cloudflare IP geo-block + ASN block for TOR exit nodes.' },
+    { h: 'SSL/TLS', text: 'TLS 1.3 enforced. HSTS with 1-year max-age. Certificate pinning for mobile apps. Mutual TLS (mTLS) for B2B integrations (Taurus, Securitize APIs).' }
+  ]
+},
+
+'cdn': {
+  title: 'CDN', subtitle: 'Cloudflare global content delivery',
+  sections: [
+    { h: 'STATIC ASSETS', text: 'Next.js static assets (JS bundles, CSS, fonts, images) served from Cloudflare\'s 300+ PoPs worldwide. Average cache hit ratio > 92%. TTL: 1 year for hashed assets.' },
+    { h: 'EDGE CACHING', text: 'Public NAV data, property listings, and yield history cached at edge. Cache invalidation via Cloudflare Cache Purge API on data updates. Sub-100ms response globally.' }
+  ]
+},
+
+'load-balancer': {
+  title: 'Load Balancer', subtitle: 'AWS ALB/NLB traffic distribution',
+  sections: [
+    { h: 'CONFIGURATION', text: 'ALB for HTTP/HTTPS (investor portal, API). NLB for TCP (WebSocket connections, real-time trading). SSL termination at ALB level — offloads TLS decryption from app servers.' },
+    { h: 'HEALTH CHECKS', text: 'HTTP health check every 10s. Unhealthy threshold: 3 consecutive failures. Healthy threshold: 2 consecutive passes. Automatic instance removal from rotation.' },
+    { h: 'AUTO-SCALING', text: 'Target tracking: 70% CPU across EC2 fleet. Scale out in 60s, scale in in 300s (conservative to prevent thrash). Minimum 3 instances per AZ across 2 AZs.' }
+  ]
+},
+
+'api-gateway': {
+  title: 'Kong API Gateway', subtitle: 'Rate limiting, auth, routing (CRITICAL)',
+  sections: [
+    { h: 'RATE LIMITS', code: 'Default:        100 req/min per IP\nAuth endpoints:  10 req/min per IP\nAdmin APIs:       5 req/min per IP\nWebhook inbound: 500 req/min\nTrading APIs:   200 req/min per user' },
+    { h: 'AUTHENTICATION', text: 'JWT validation (15-min expiry, 7-day refresh token). SIWE (Sign-In with Ethereum) signature verification. API key auth for B2B integrations (Taurus, Securitize, Yardi).' },
+    { h: 'PLUGINS', tags: ['JWT Auth','Rate Limiting','CORS','Request Signing','IP Restriction','Logging','Bot Detection','Response Caching'] },
+    { h: 'API VERSIONING', text: '/v1/ routes (current production). /v2/ routes (beta, new features). 12-month deprecation window on version retirement. Version header negotiation supported.' }
+  ]
+},
+
+'auth-service': {
+  title: 'Auth Service', subtitle: 'OAuth2 + SIWE session management',
+  sections: [
+    { h: 'AUTH METHODS', tags: ['Email/Password (OAuth2)','Google OAuth','Sign-In with Ethereum (SIWE)','SSO (enterprise, via SAML)','Hardware key (admin only)'] },
+    { h: 'TOKEN LIFECYCLE', code: 'Access token:  15-minute expiry (JWT)\nRefresh token: 7-day expiry (httpOnly cookie)\nSIWE session:  24-hour expiry\nAdmin session: 4-hour max, hardware key required\nAPI keys:      No expiry, manual rotation' },
+    { h: 'SESSION STORAGE', text: 'Active sessions stored in Redis Cluster. Redis key: session:{userId}:{sessionId}. TTL = token expiry. Concurrent session limit: 5 per investor, 1 per admin.' }
+  ]
+},
+
+'vpn': {
+  title: 'VPN Gateway', subtitle: 'WireGuard zero-trust admin access',
+  sections: [
+    { h: 'WIREGUARD CONFIG', text: 'WireGuard VPN for all admin access. Cryptokey routing — each user has unique keypair. 25519 elliptic curve, ChaCha20-Poly1305 encryption. 0ms tunnel establishment.' },
+    { h: 'ACCESS CONTROL', text: 'VPN access required for: admin dashboard, Kubernetes kubectl, database direct access, HashiCorp Vault UI, GitHub Actions secrets management. No VPN = no access.' },
+    { h: 'AUDIT LOGGING', text: 'All VPN connection events logged to Elasticsearch. Connection time, source IP, duration, user identity. PagerDuty alert on off-hours admin VPN connections.' }
+  ]
+},
+
+'taurus': {
+  title: 'Taurus-CAPITAL', subtitle: 'EU/UAE/SG issuance rail (FINMA regulated)',
+  sections: [
+    { h: 'ROLE', text: 'Issuance and compliance middleware for EU, UAE, Singapore, and Swiss investors. Taurus handles ERC-3643 token deployment, investor whitelisting, and transfer restriction management as a FINMA-regulated trusted agent.' },
+    { h: 'KEY APIS', code: 'POST /api/v1/tokens\n  → Deploy ERC-3643 token on Arbitrum\nPOST /api/v1/tokens/{id}/agents\n  → Register MB.IO as compliance agent\nPOST /api/v1/investors\n  → Whitelist investor identity\nPOST /api/v1/tokens/{id}/issue\n  → Primary market mint\nGET  /api/v1/tokens/{id}/compliance/check\n  → Pre-transfer eligibility check\nGET  /api/v1/tokens/{id}/holders\n  → Cap table query' },
+    { h: 'WEBHOOKS CONSUMED', code: 'TOKEN_DEPLOYED → sync PostgreSQL\nINVESTOR_WHITELISTED → notify investor\nTRANSFER_BLOCKED → compliance alert\nTOKEN_ISSUED → release USDC escrow' },
+    { h: 'MBG INTEGRATION', text: 'Middleware bridge: before Taurus whitelist call, MB platform reads MBG staking tier on-chain and passes as investor metadata. Tier 3+ (5,000 MBG staked) required for RWA token access.' },
+    { h: 'CLIENTS (REFERENCE)', tags: ['State Street','Deutsche Bank','CACEIS','Swissquote','ZAND Bank','AMINA Bank'] }
+  ]
+},
+
+'taurus-protect': {
+  title: 'Taurus-PROTECT', subtitle: 'HSM/MPC institutional custody',
+  sections: [
+    { h: 'ROLE', text: 'Institutional custody alternative to Fireblocks. On-premise HSM deployment option inside MB infrastructure. FINMA regulated. Suitable for institutional investors requiring on-premise custody.' },
+    { h: 'TECHNOLOGY', tags: ['HSM (Hardware Security Module)','Multi-Party Computation (MPC)','Air-gapped signing option','Geographic key distribution','FIPS 140-2 Level 3'] },
+    { h: 'MBG CUSTODY', text: 'Taurus-PROTECT is the recommended custodian for institutional MBG token holdings (Tier 8+ investors with 350,000+ MBG staked). Insurance coverage up to $50M per entity.' }
+  ]
+},
+
+'securitize': {
+  title: 'Securitize Platform', subtitle: 'US investor issuance rail (SEC registered)',
+  sections: [
+    { h: 'ROLE', text: 'SEC-registered transfer agent and FINRA/SIPC broker-dealer. Primary rail for US accredited investors. ~20% RWA market share. Reference clients: BlackRock BUIDL ($550M), Hamilton Lane SCOPE.' },
+    { h: 'KEY APIS', code: 'POST /api/v1/investors\n  → Create investor + KYC workflow\nGET  /api/v1/investors/{id}/verification-status\n  → Poll KYC and accreditation\nPOST /api/v1/offerings/{id}/subscriptions\n  → Submit investment subscription\nGET  /api/v1/investors/{id}/wallet-address\n  → Get linked wallet for delivery\nPOST /api/v1/tokens/{id}/distribute\n  → Post-mint token delivery' },
+    { h: 'WEBHOOKS CONSUMED', code: 'INVESTOR_VERIFIED → registerIdentity\nSUBSCRIPTION_CONFIRMED → release escrow\nACCREDITATION_EXPIRED → freeze transfer' },
+    { h: 'MBG BRIDGE', text: 'Securitize has no native MBG awareness. After INVESTOR_VERIFIED webhook: MB platform reads MBG tier → conditionally grants RWA access if tier ≥ minimum threshold.' }
+  ]
+},
+
+'securitize-id': {
+  title: 'Securitize ID', subtitle: 'Reusable KYC + accreditation credential',
+  sections: [
+    { h: 'CONCEPT', text: 'Portable identity credential that investors complete once, then reuse across all Securitize-registered offerings. KYC + Reg D accreditation verification + AML screening bundled.' },
+    { h: 'ACCREDITATION TYPES', tags: ['Reg D 506(b) — US accredited','Reg D 506(c) — verified accredited','Reg S — non-US persons','QIB — qualified institutional buyer','Regulation A+'] },
+    { h: 'EXPIRY & RENEWAL', text: 'KYC credential valid 1 year. Reg D accreditation requires annual re-verification. Automatic email reminders 30 days before expiry. Transfer freeze triggered on expiry (ComplianceModule.sol).' }
+  ]
+},
+
+'mavryk': {
+  title: 'Mavryk L1', subtitle: 'Primary DAO blockchain layer',
+  sections: [
+    { h: 'ROLE', text: 'Primary blockchain for DAO-native operations and MBG staking governance. FA2 token standard (Tezos-based). Native MBG staking hooks and governance integration.' },
+    { h: 'FA2 CONTRACTS', tags: ['PropertyToken (FA2)','MBGToken (FA2 mirror)','GovernanceModule (FA2)','YieldDistributor (FA2)'] },
+    { h: 'CROSS-CHAIN', text: 'Bridged to Ethereum/Arbitrum via Chainlink CCIP for cross-chain token delivery. LayerZero V2 as fallback. Token holders on Mavryk can participate in Snapshot.org governance via wallet signature.' },
+    { h: 'DAO NATIVE FEATURES', text: 'On-chain staking, governance proposals, and vote tallying native to Mavryk. Lower fees than Ethereum. Used for governance-heavy operations; Arbitrum One for trading and yield distribution.' }
+  ]
+},
+
+'mbg-gate': {
+  title: 'MBG Access Gate', subtitle: 'Staking tier → platform access control',
+  sections: [
+    { h: 'FUNCTION', text: 'MBGAccessGate.sol reads investor\'s staked MBG balance and determines tier. Checked as prerequisite before any Taurus or Securitize whitelist API call.' },
+    { h: 'MINIMUM TIERS', code: 'RWA Token Access:     Tier 3 (5,000 MBG)\nPremium Yield Window: Tier 5 (50,000 MBG)\nInstitutional Custody: Tier 8 (350,000 MBG)\nFounder Access:       Tier 9 (550,000 MBG)' },
+    { h: 'MIDDLEWARE FLOW', code: '1. mbgStaking.getStakedBalance(wallet)\n2. tier = getMBGTier(stakedBalance)\n3. if (tier < MIN_TIER) { reject }\n4. taurus.investors.updateMetadata(\n     investorId, { mbgTier, feeDiscountBps }\n   )\n5. Proceed with whitelist call' }
+  ]
+},
+
+'ccip': {
+  title: 'CCIP Bridge', subtitle: 'Chainlink cross-chain interoperability',
+  sections: [
+    { h: 'ROUTES', code: 'Ethereum ↔ Arbitrum One  (primary)\nArbitrum ↔ Mavryk        (DAO layer)\nArbitrum ↔ Polygon       (future)\nEthereum ↔ Optimism      (future)' },
+    { h: 'FALLBACK', text: 'Primary: Chainlink CCIP. Fallback 1: LayerZero V2. Fallback 2: Wormhole. Automatic failover if CCIP latency > 5 minutes. Cross-chain message verification on destination chain.' },
+    { h: 'BRIDGEABLE ASSETS', tags: ['PropertyToken (RWA)','MBG ERC-20','USDC (yield)','Governance messages'] }
+  ]
+},
+
+'kyc-service': {
+  title: 'KYC/AML Service', subtitle: 'Identity verification microservice (CRITICAL)',
+  sections: [
+    { h: 'FUNCTION', text: 'Orchestrates all identity verification. Calls Jumio SDK for document verification, Chainalysis for AML wallet screening. Generates EAS attestation on successful KYC pass.' },
+    { h: 'KYC FLOW', code: '1. Investor submits documents (POST /v1/kyc/submit)\n2. Jumio SDK verifies: selfie, passport/ID\n3. Chainalysis: wallet risk score (must be < 5/10)\n4. OFAC sanctions check\n5. EAS.attest(wallet, country, kycLevel, expiry)\n6. Kafka: investor.kyc.completed\n7. Compliance Orchestrator notified' },
+    { h: 'CLAIM EXPIRY', text: 'On-chain EAS attestation: 12-month TTL. Redis cache: 15-minute TTL for fast compliance checks. Soft expiry at 11 months: investor notified to re-verify. Hard expiry: transfer restrictions auto-applied.' }
+  ]
+},
+
+'compliance-orch': {
+  title: 'Compliance Orchestrator', subtitle: 'Transfer rules engine (CRITICAL)',
+  sections: [
+    { h: 'FUNCTION', text: 'Every transfer request routes through this service before blockchain layer. Applies layered compliance rules, checks Redis cache (15-min attestation TTL), falls back to on-chain call if cache miss.' },
+    { h: 'RULES ENGINE', code: '✓ Jurisdiction whitelist/blacklist (OFAC)\n✓ Accreditation (Reg D 1-year holding period)\n✓ Concentration limits (max % per investor)\n✓ Daily transfer limit ($1M/day per investor)\n✓ MBG staking tier requirement\n✓ KYC claim expiry (15min Redis TTL)\n✓ Transfer cooldown (T+0 settlement lockup)\n✓ Suspicious pattern detection' },
+    { h: 'INTEGRATION', text: 'Redis: 15-min attestation cache. Taurus API: EU/UAE compliance check. Securitize API: US accreditation status. On-chain fallback: ComplianceModule.sol direct call (higher latency, higher certainty).' }
+  ]
+},
+
+'yield-calc': {
+  title: 'Yield Calculator', subtitle: 'Merkle tree yield distribution engine',
+  sections: [
+    { h: 'FUNCTION', text: 'Daily cron job. Queries Yardi for rental income, The Graph for holder balances, calculates pro-rata yield per investor, generates Merkle tree, publishes root on-chain.' },
+    { h: 'CALCULATION', code: 'yieldPerToken = grossRent - expenses\n                / totalTokenSupply\n\ninvestorYield = yieldPerToken\n                * investorBalance\n\n// Then: Merkle tree from all yields\n// Gas saving: 99%+ vs individual transfers' },
+    { h: 'MERKLE TREE', text: 'StandardMerkleTree (OZ) used. Leaf: keccak256(abi.encode(address, amount)). Root stored in S3 + published to YieldDistributor.sol. Investors submit proof + amount to claim USDC.' },
+    { h: 'GAS SAVINGS', text: 'Direct transfers to 500 investors: ~$500/snapshot. Merkle tree claims: ~$0.05 per claim. ~99% gas reduction. Unclaimed yield held 90 days then returned to reserve.' }
+  ]
+},
+
+'nav-service': {
+  title: 'NAV Service', subtitle: 'Net Asset Value oracle and valuation',
+  sections: [
+    { h: 'DATA SOURCES', tags: ['JLL monthly appraisal','CBRE independent verification','Chainlink price feeds','Yardi occupancy data','Custom Chainlink oracle'] },
+    { h: 'TWAP', text: '1-hour Time-Weighted Average Price across 3 sources. Outlier detection: if any source deviates > 5% from median, it is excluded and an alert fires. Prevents flash loan / oracle manipulation.' },
+    { h: 'CIRCUIT BREAKERS', code: '5% single-round deviation → pause trading\n10% cumulative daily → emergency pause\nManual override: 3-of-5 multi-sig + 2hr delay\nAuto-resume after 24hrs if deviation normalizes' }
+  ]
+},
+
+'trading-engine': {
+  title: 'Trading Engine', subtitle: '0x Protocol secondary market matching',
+  sections: [
+    { h: 'ARCHITECTURE', text: 'Off-chain order matching (price-time priority) + on-chain atomic DVP settlement. Written in Rust for sub-millisecond matching. 0x Protocol order format for compatibility.' },
+    { h: 'ORDER TYPES', tags: ['Limit Order','Market Order','Immediate-or-Cancel (IOC)','Good-Till-Cancelled (GTC)','Maker/Taker model'] },
+    { h: 'SETTLEMENT', text: 'DVP (Delivery vs Payment): USDC and PropertyToken transferred atomically on-chain via SecondaryMarket.sol. T+0 settlement. Batch settlement available for market makers (gas optimization).' },
+    { h: 'COMPLIANCE', text: 'Before order execution: Compliance Oracle issues EIP-712 signed attestation (5-min validity). Both buyer and seller attestations required. Circuit breakers at 10% NAV deviation.' }
+  ]
+},
+
+'issuance-manager': {
+  title: 'Issuance Manager (Service)', subtitle: 'Primary market token minting service',
+  sections: [
+    { h: 'FUNCTION', text: 'Orchestrates primary market token issuance. Manages allocation rounds, USDC escrow, KYC gating, and atomic settlement with IssuanceManager.sol contract.' },
+    { h: 'FLOW', code: '1. Investor commits USDC (POST /v1/issuance/subscribe)\n2. USDC held in escrow until KYC pass\n3. KYC pass → MBG tier check → whitelist\n4. Allocation round opens → DVP mint\n5. USDC released to property SPV\n6. PropertyToken delivered to investor\n7. Cap table updated in PostgreSQL\n8. Kafka: transaction.confirmed' },
+    { h: 'RAILS', text: 'Routes to Taurus-CAPITAL (EU/UAE investors) or Securitize (US investors) depending on investor jurisdiction. Both rails confirm back to IssuanceManager for cap table sync.' }
+  ]
+},
+
+'notification': {
+  title: 'Notification Service', subtitle: 'Multi-channel investor and admin notifications',
+  sections: [
+    { h: 'CHANNELS', tags: ['Email (SendGrid)','Push (FCM — Android)','Push (APNs — iOS)','SMS (Twilio)','In-app (WebSocket)','Slack (admin alerts)'] },
+    { h: 'KAFKA TOPICS CONSUMED', code: 'investor.kyc.completed → welcome email\ntransaction.submitted → trade confirm\nyield.snapshot.generated → yield available\ncompliance.transfer.blocked → compliance alert\ntrade.executed → buyer + seller confirm\nmbg.vote.cast → governance confirmation\nkyc.expiry.warning → re-verify reminder' },
+    { h: 'PREFERENCES', text: 'Investors can configure per-event notification preferences. Default: email + push for all events. Critical events (compliance blocks, large trades) cannot be disabled.' }
+  ]
+},
+
+'indexer': {
+  title: 'Blockchain Indexer', subtitle: 'The Graph event synchronisation',
+  sections: [
+    { h: 'FUNCTION', text: 'Custom subgraph deployed on The Graph. Subscribes to all PropertyToken, MBG, and governance contract events. Indexes to queryable GraphQL endpoint. PostgreSQL sync via Kafka.' },
+    { h: 'EVENTS INDEXED', code: 'Transfer(from, to, tokenId, amount)\nYieldRootUpdated(root, timestamp)\nInvestorWhitelisted(wallet, tier)\nComplianceBlocked(wallet, reason)\nGovernanceProposalCreated(id, proposer)\nVoteCast(voter, proposalId, weight)\nMBGStaked(address, amount, tier)' },
+    { h: 'RECONCILIATION', text: 'Hourly reconciliation: The Graph balances vs PostgreSQL balances. If discrepancy > 0.001 tokens: Kafka alert → manual reconciliation queue. Monthly full-state reconciliation audit.' }
+  ]
+},
+
+'mbg-governance': {
+  title: 'MBG Governance Service', subtitle: 'Snapshot.org quadratic governance',
+  sections: [
+    { h: 'FUNCTION', text: 'Manages MBG governance lifecycle: proposal creation, Snapshot.org publishing, vote aggregation, timelock execution. Quadratic voting: √MBG staked = voting power.' },
+    { h: 'PROPOSAL TYPES', tags: ['Property capital decisions','Fee structure changes','New asset onboarding','Platform upgrades','Emergency pause','Compliance rule updates'] },
+    { h: 'GOVERNANCE FLOW', code: '1. Create proposal (min MBG balance)\n2. Publish to Snapshot.org (Snapshot.js)\n3. 24-hour voting delay (flash loan protection)\n4. 3-day voting: weight = √MBG staked\n5. Webhook → MB platform\n6. 72-hour timelock on GovernanceModule.sol\n7. execute() → on-chain action' },
+    { h: 'QUORUM', text: 'Standard proposals: 10% of circulating MBG. Emergency actions: 20% quorum + 2/3 supermajority. Venue: snapshot.org/mbio-dao' }
+  ]
+},
+
+'fiat-gateway': {
+  title: 'Fiat Gateway', subtitle: 'Circle + Bridge.xyz ACH/SEPA/wire',
+  sections: [
+    { h: 'ON-RAMP (Circle)', text: 'ACH (US, T+1), SEPA (EU, T+0 instant or T+1 standard), wire (same-day). Circle Payments API v2. PAYMENT_CONFIRMED webhook triggers USDC mint and escrow release.' },
+    { h: 'OFF-RAMP (Bridge.xyz)', text: 'USDC yield → USD/AED/EUR bank. Bridge.xyz supports 30+ countries. Typical settlement: 1-3 business days. Fee: 0.5% + network fee.' },
+    { h: 'API ENDPOINTS', code: 'POST /v1/fiat/onramp\n  body: { amount, currency, method }\nPOST /v1/fiat/offramp\n  body: { usdcAmount, bankDetails }\nGET  /v1/fiat/status/:txId\nPOST /v1/fiat/webhook/circle\n  ← PAYMENT_CONFIRMED' }
+  ]
+},
+
+'tax-service': {
+  title: 'Tax Reporting', subtitle: 'TaxBit + regulatory reporting',
+  sections: [
+    { h: 'PROVIDERS', tags: ['TaxBit (US tax reporting)','Custom 1099-DIV generation','K-1 for fund structures','VARA/MiCA EU reporting'] },
+    { h: 'US INVESTORS (Securitize Rail)', text: 'TaxBit integration for 1099-DIV (yield/dividends), 1099-B (secondary market gains/losses). Automatic cost basis tracking. Tax lot management (FIFO/LIFO configurable). Form generation and filing.' },
+    { h: 'EU/UAE INVESTORS (Taurus Rail)', text: 'MiCA-compliant reporting. VARA reporting for UAE investors. Quarterly investor statements. Annual tax summary. Local tax advisor referral network for complex situations.' }
+  ]
+},
+
+'postgres': {
+  title: 'PostgreSQL 15', subtitle: 'Primary transactional database (CRITICAL)',
+  sections: [
+    { h: 'CONFIGURATION', code: 'Topology:   1 Primary + 2 Read Replicas\nReplication: Streaming (synchronous to 1 replica)\nBackup:      PITR (Point-in-Time Recovery, 30 days)\nHA:          Patroni + pgBouncer connection pooling\nExtensions:  pg_partman, pgcrypto, uuid-ossp' },
+    { h: 'KEY TABLES', tags: ['investors','kyc_claims','transactions','cap_table','yield_snapshots','compliance_events','orders','properties','audit_log'] },
+    { h: 'SCALING', text: 'Read replicas handle: portfolio queries, yield history, cap table reads, audit reporting. Primary handles: all writes, compliance-sensitive reads. Connection pool: 200 max connections via pgBouncer.' },
+    { h: 'COMPLIANCE', text: '7-year immutable audit log (append-only partition). Encrypted at rest (AES-256). Column-level encryption for PII fields (investor names, addresses). Row-level security for multi-tenant isolation.' }
+  ]
+},
+
+'timescale': {
+  title: 'TimescaleDB', subtitle: 'Time-series NAV and price history',
+  sections: [
+    { h: 'CONFIGURATION', text: 'TimescaleDB extension on PostgreSQL 15. Hypertable partitioning by time (daily chunks). Compression on chunks > 7 days. Continuous aggregates for daily/weekly/monthly rollups.' },
+    { h: 'DATA STORED', tags: ['NAV per property (hourly)','Token price history','Yield accruals (daily)','Oracle price feeds','Portfolio valuations','Trading volume (5-min buckets)'] },
+    { h: 'RETENTION POLICY', code: 'Hot (0-90 days):   full resolution, in PostgreSQL\nWarm (90d-1yr):   compressed, fast query\nCold (1yr-7yr):   archive tier, regulatory hold\nAfter 7yr:         purge per GDPR/retention policy' }
+  ]
+},
+
+'redis': {
+  title: 'Redis Cluster', subtitle: '6-node cache and session store',
+  sections: [
+    { h: 'TOPOLOGY', code: '6-node cluster: 3 primary + 3 replica\nHash slots: 16,384 distributed across primaries\nReplication: async (fast) with AOF persistence\nEviction: allkeys-lru (cache tier)\nMax memory: 64GB per node' },
+    { h: 'KEY NAMESPACES', code: 'session:{userId}:{sessionId}    15-min TTL\nkyc:attestation:{wallet}        15-min TTL\ncompliance:cache:{wallet}       15-min TTL\nrate:limit:{ip}:{endpoint}      1-min TTL\nnav:{propertyId}                1-min TTL\norderbook:{propertyId}          100ms TTL' },
+    { h: 'CRITICAL USE', text: '15-minute attestation TTL is the core performance optimization — avoids expensive on-chain calls for every transfer check. Cache miss falls back to Compliance Orchestrator → on-chain.' }
+  ]
+},
+
+'kafka': {
+  title: 'Apache Kafka', subtitle: 'Event streaming bus (CRITICAL)',
+  sections: [
+    { h: 'CONFIGURATION', code: 'Brokers: 3 nodes across 3 AZs\nReplication factor: 3 (all topics)\nMin in-sync replicas: 2\nRetention: 7 days (audit: 90 days)\nCompression: LZ4\nPartitions: 12 per high-volume topic' },
+    { h: 'KEY TOPICS', code: 'investor.kyc.completed\ntransaction.submitted / confirmed\nyield.snapshot.generated\ncompliance.transfer.blocked\ntrade.executed\nnotification.dispatch\nmbg.vote.cast\nkyc.expiry.warning\nproperty.nav.updated' },
+    { h: 'CONSUMERS', text: 'Yield Calculator, Notification Service, Compliance Orchestrator, Blockchain Indexer, Elasticsearch (audit), PostgreSQL (state sync). Consumer groups enable independent scaling per consumer.' }
+  ]
+},
+
+'elasticsearch': {
+  title: 'Elasticsearch', subtitle: 'Audit logging, search, SIEM',
+  sections: [
+    { h: 'CLUSTER', code: '3 data nodes, 1 master node\nHot tier: 0-30 days (SSD, fast)\nWarm tier: 30-365 days (HDD)\nFrozen tier: 1-7 years (object storage)\nTotal retention: 7 years (regulatory)' },
+    { h: 'INDICES', tags: ['transactions-*','compliance-events-*','kyc-audit-*','admin-actions-*','api-access-*','smart-contract-events-*'] },
+    { h: 'KIBANA DASHBOARDS', text: 'Compliance reporting dashboard, transaction monitoring, KYC funnel analytics, suspicious activity monitoring, regulatory reporting exports (VARA, MiCA, SEC).' }
+  ]
+},
+
+'s3': {
+  title: 'S3 / GCS', subtitle: 'Object storage for documents and snapshots',
+  sections: [
+    { h: 'BUCKETS', code: 'kyc-documents/          AES-256, 7yr retention\nmerkle-snapshots/       AES-256, 7yr retention\nlegal-agreements/       AES-256, immutable\nproperty-reports/       AES-256, 10yr retention\ncontract-artifacts/     AES-256, indefinite\nbackups/                AES-256, 90d retention' },
+    { h: 'REPLICATION', text: 'Cross-region replication: primary in us-east-1 (AWS) + replica in eu-west-1. GCS bucket in asia-south1 for APAC investors. RTO < 1 hour if primary region fails.' },
+    { h: 'ACCESS', text: 'Pre-signed URLs for KYC document upload (15-min TTL). CloudFront CDN for Merkle proof downloads. No public access — all objects require signed URL or IAM role.' }
+  ]
+},
+
+'property-token': {
+  title: 'PropertyToken.sol', subtitle: 'ERC-3643 T-REX RWA token (CRITICAL)',
+  sections: [
+    { h: 'STANDARD', text: 'ERC-3643 (T-REX) on Arbitrum One. One contract deployment per property. Shared IdentityRegistry + ComplianceModule across all properties. Each property is an independent ERC-3643 token.' },
+    { h: 'KEY FUNCTIONS', code: 'transfer(to, amount)\n  → compliance-gated (IdentityRegistry check)\nforcedTransfer(from, to, amount)\n  → regulatory only (agent role)\npause() / unpause()\n  → emergency controls (guardian multisig)\nmint(to, amount)\n  → IssuanceManager.sol only\nburn(from, amount)\n  → buyback mechanism\nsetCompliance(module)\n  → update compliance rules' },
+    { h: 'UPGRADE PATTERN', code: 'UUPS upgradeable proxy\n\nStandard upgrade:\n  4-of-7 multisig + 7-day timelock\n\nEmergency pause:\n  2-of-3 guardian multisig\n  Auto-resume: 72hrs (unless governance extends)\n\nAgent roles:\n  Platform Operator, Taurus Agent,\n  Securitize Agent, Property Agent' }
+  ]
+},
+
+'yield-dist': {
+  title: 'YieldDistributor.sol', subtitle: 'Merkle-based USDC yield claims',
+  sections: [
+    { h: 'MECHANISM', text: 'Merkle tree yield distribution. Daily root published on-chain. Investors submit proof + amount to claim their USDC yield. 99%+ gas reduction vs individual transfers.' },
+    { h: 'FUNCTIONS', code: 'updateRoot(bytes32 merkleRoot)\n  → called by Yield Calculator (daily)\nclaim(address investor, uint amount,\n      bytes32[] proof)\n  → investor claims their USDC yield\nclaimMultiple(claims[])\n  → batch claiming for gas efficiency' },
+    { h: 'EXPIRY', text: '90-day claim window per Merkle root. Unclaimed yield after 90 days: returned to reserve for next distribution cycle or held in emergency reserve fund.' },
+    { h: 'CURRENCIES', tags: ['USDC (primary)','USDT (secondary)','AED stablecoin (future)'] }
+  ]
+},
+
+'identity-reg': {
+  title: 'IdentityRegistry.sol', subtitle: 'On-chain wallet ↔ KYC claim mapping',
+  sections: [
+    { h: 'FUNCTION', text: 'Core ERC-3643 component. Maps investor wallet addresses to verified identity claims. Stores claim hashes from trusted issuers (Jumio, Securitize ID, Taurus). Required for all token transfers.' },
+    { h: 'CLAIM STRUCTURE', code: '// Identity claim stored on-chain\nstruct Claim {\n  uint256 topic;      // country, accreditation\n  address issuer;     // Jumio, Securitize, Taurus\n  bytes signature;    // issuer signature\n  bytes data;         // encoded claim data\n  string uri;         // IPFS metadata link\n}' },
+    { h: 'TRUSTED ISSUERS', tags: ['Jumio (KYC)','Securitize ID (Reg D)','Taurus-CAPITAL (EU/UAE)','Onfido (backup KYC)','Manual (admin override)'] }
+  ]
+},
+
+'compliance-module': {
+  title: 'ComplianceModule.sol', subtitle: 'Modular on-chain transfer rules',
+  sections: [
+    { h: 'RULES (ACTIVE)', code: '✓ CountryAllowlistCompliance\n  → Whitelist: AE, US, EU, SG, CH, GB, AU\n  → Blacklist: OFAC sanctioned countries\n✓ MaxBalanceCompliance\n  → Max 10% of total supply per investor\n✓ HoldingPeriodCompliance\n  → Reg D: 1-year lockup for US investors\n✓ DailyTransferLimitCompliance\n  → $1M/day per investor' },
+    { h: 'UPGRADEABLE', text: 'Compliance rules are modular — individual rules can be updated via governance without redeploying the full contract. 48-hour timelock on rule changes. Compliance Officer role required.' }
+  ]
+},
+
+'issuance-manager-sol': {
+  title: 'IssuanceManager.sol', subtitle: 'Primary market token minting contract',
+  sections: [
+    { h: 'FUNCTION', text: 'Orchestrates primary market token issuance on-chain. Receives USDC, holds in escrow, mints PropertyToken to verified investors on confirmation from compliance layer.' },
+    { h: 'FUNCTIONS', code: 'commitInvestment(uint amount)\n  → USDC deposited to escrow\nallocate(address investor, uint tokens)\n  → mint tokens, release USDC to SPV\ncancelAllocation(address investor)\n  → refund USDC from escrow\ngetAllocation(address)\n  → query pending allocation' },
+    { h: 'ESCROW', text: 'USDC held in contract until both conditions met: (1) KYC verified and whitelisted, (2) Allocation round opens and investor confirmed. Returns USDC if allocation cancelled or KYC fails after 30 days.' }
+  ]
+},
+
+'secondary-market': {
+  title: 'SecondaryMarket.sol', subtitle: '0x-style DVP atomic swap',
+  sections: [
+    { h: 'SETTLEMENT', text: 'Off-chain order matching + on-chain atomic DVP (Delivery vs Payment). USDC and PropertyToken transferred simultaneously — eliminates counterparty settlement risk.' },
+    { h: 'FUNCTIONS', code: 'fillOrder(Order calldata order,\n          bytes signature,\n          uint amount)\n  → execute matched order\nbatchFill(Order[] orders)\n  → market maker batch settlement\ncancelOrder(bytes32 orderHash)\n  → cancel open order' },
+    { h: 'COMPLIANCE ORACLE', text: 'Each order fill requires a valid EIP-712 signed compliance attestation (5-min validity, issued by Compliance Orchestrator). Prevents non-KYC wallets from executing trades even with a valid order.' }
+  ]
+},
+
+'governance-module': {
+  title: 'GovernanceModule.sol', subtitle: 'On-chain governance execution',
+  sections: [
+    { h: 'FUNCTION', text: 'Executes governance decisions passed via Snapshot.org after the 72-hour timelock. Token-holder weighted by ownership percentage (different from MBG governance).' },
+    { h: 'PROPOSAL TYPES', tags: ['Major repair/renovation','Refinancing decisions','Property sale','Fee changes','Emergency actions','Contract upgrades'] },
+    { h: 'EXECUTION', code: 'queue(uint proposalId)\n  → starts 72-hour timelock\nexecute(uint proposalId)\n  → runs after timelock expires\ncancel(uint proposalId)\n  → guardian can cancel (security)' }
+  ]
+},
+
+'mbg-token': {
+  title: 'MBG ERC-20', subtitle: 'Governance + utility token ($MBG)',
+  sections: [
+    { h: 'UTILITY', text: 'MultiBank Group\'s ecosystem token. Governance, staking, fee discounts, access gates, yield priority, buyback/burn from RWA revenue.' },
+    { h: 'INTEGRATION POINTS', code: '1. MBGAccessGate.sol → platform access\n2. Snapshot.org → quadratic governance\n3. Trading Engine → fee bps discount\n4. YieldDistributor.sol → yield priority\n5. Taurus-PROTECT → institutional custody\n6. Revenue: 10% RWA → buyback+burn\n7. Post-launch: DeFi LP pools' },
+    { h: 'TIERS', code: 'Tier 1 (500 MBG):     5% fee discount\nTier 3 (5,000 MBG):  15% fee discount\nTier 5 (50,000 MBG): 20% fee discount\nTier 7 (200K MBG):   23% fee discount\nTier 8 (350K MBG):   23% + priority\nTier 9 (550K+ MBG):  23% + all perks' },
+    { h: 'TOKENOMICS', tags: ['10% RWA revenue → buyback+burn','Deflationary supply mechanism','CEX listed (Binance/OKX targets)','ERC-20 Ethereum Mainnet'] }
+  ]
+},
+
+'mbg-staking': {
+  title: 'MBGStaking.sol', subtitle: '11-tier staking, 20-29% APY',
+  sections: [
+    { h: 'TIERS', code: 'Tier 1:   500 MBG   → 20% APY\nTier 2:  2,000 MBG   → 21% APY\nTier 3:  5,000 MBG   → 22% APY\nTier 4: 15,000 MBG   → 24% APY\nTier 5: 50,000 MBG   → 25% APY\nTier 6: 100,000 MBG  → 26% APY\nTier 7: 200,000 MBG  → 27% APY\nTier 8: 350,000 MBG  → 28% APY\nTier 9: 550,000+ MBG → 29% APY' },
+    { h: 'LOCK-IN', text: 'No mandatory lock-in for base tiers. Optional lock-in (30/90/180 days) for APY boost. Unstaking triggers 7-day cooling period. Governance voting power requires non-zero staked balance.' },
+    { h: 'FUNCTIONS', code: 'stake(uint amount, uint lockDays)\nunstake(uint amount)\ngetStakedBalance(address wallet)\ngetTier(address wallet)\nclaimStakingRewards()' }
+  ]
+},
+
+'mbg-snapshot': {
+  title: 'MBGSnapshotVoting.sol', subtitle: 'Snapshot.org quadratic vote integration',
+  sections: [
+    { h: 'QUADRATIC VOTING', text: 'Vote weight = √(MBG staked). Prevents large holders from dominating governance. Example: 10,000 MBG = 100 votes; 1,000,000 MBG = 1,000 votes (not 100x).' },
+    { h: 'PROTECTIONS', code: '24-hour voting delay:\n  → Prevents flash loan voting attacks\n  → Snapshot taken at block before vote opens\n\n72-hour timelock:\n  → Community review period before execution\n  → Guardian can veto security threats\n\n48-hour guardian veto window' },
+    { h: 'SNAPSHOT INTEGRATION', text: 'Uses snapshot.org/mbio-dao space. Proposal created via Snapshot.js SDK. Off-chain voting (gasless). Results verified on-chain via Snapshot webhook + GovernanceModule.sol timelock.' }
+  ]
+},
+
+'fireblocks': {
+  title: 'Fireblocks MPC', subtitle: 'Institutional crypto custody',
+  sections: [
+    { h: 'SPECIFICATIONS', code: 'Insurance:  $30M+ coverage per incident\nCertification: SOC 2 Type II\nKey model:  Multi-Party Computation (MPC)\n            No single private key ever exists\nGeography:  3 continents (NA, EU, APAC)\nUptime SLA: 99.9% (< 8.7 hrs/year)' },
+    { h: 'AUTHORIZATION POLICIES', code: 'Standard transactions (< $10M):\n  4-of-7 multisig\n  Approval time: ~2 minutes\n\nLarge transactions (> $10M):\n  5-of-7 multisig\n  Mandatory 24-hour delay\n  CFO or CTO co-signer required\n\nEmergency operations:\n  2-of-3 guardian keys' },
+    { h: 'POLICY ENGINE', text: 'Fireblocks Policy Engine: configurable rules per wallet/asset/amount. Auto-approve small yields; require multi-sig for large transfers. Velocity limits per time window.' }
+  ]
+},
+
+'datadog': {
+  title: 'Datadog', subtitle: 'APM, metrics, distributed tracing',
+  sections: [
+    { h: 'SERVICES MONITORED', tags: ['All Kubernetes pods (APM)','PostgreSQL (DBM)','Redis Cluster','Kafka consumer lag','Smart contract event processing','API response times','External API integrations'] },
+    { h: 'KEY DASHBOARDS', text: 'Platform SLA dashboard, compliance event rate, KYC funnel, yield distribution status, trading volume & latency, smart contract gas spend, error rates by service, Taurus/Securitize API health.' },
+    { h: 'ALERTS', text: 'P99 API latency > 500ms → warn. > 1000ms → page. Error rate > 1% → warn. > 5% → page. Kafka consumer lag > 10,000 → warn. Compliance Oracle timeout → SEV-1.' }
+  ]
+},
+
+'elk': {
+  title: 'ELK Stack', subtitle: 'Centralized logging + SIEM',
+  sections: [
+    { h: 'STACK', tags: ['Elasticsearch (storage)','Logstash (ingest/transform)','Kibana (visualisation)','Filebeat (log shipping)','Elastic SIEM (threat detection)'] },
+    { h: 'RETENTION', text: '7-year retention across hot/warm/frozen tiers. Tamper-proof: append-only index with cryptographic signing. Meets VARA, MiCA, SEC, and FINMA regulatory requirements for audit trail.' },
+    { h: 'SIEM RULES', text: 'Anomalous admin activity patterns, bulk investor whitelist changes, repeated compliance blocks from same wallet, after-hours large transfers, failed auth spikes (brute force detection).' }
+  ]
+},
+
+'pagerduty': {
+  title: 'PagerDuty', subtitle: 'On-call management + incident response',
+  sections: [
+    { h: 'ESCALATION POLICIES', code: 'SEV-1 (Critical):\n  0min → primary on-call\n  5min → secondary on-call\n  10min → engineering lead\n  15min → CTO\n  + All-hands war room\n\nSEV-2 (High):\n  0min → primary on-call\n  15min → secondary on-call\n\nSEV-3 (Medium):\n  Next business hours' },
+    { h: 'KEY ALERTS', tags: ['Compliance Oracle down','Fireblocks API timeout','Smart contract pause triggered','Kafka consumer lag spike','Database replication lag','Taurus/Securitize API failure'] }
+  ]
+},
+
+'vault': {
+  title: 'HashiCorp Vault', subtitle: 'Secrets management + auto-rotation',
+  sections: [
+    { h: 'FUNCTION', text: 'Central secrets management. No secrets in code, environment variables, or config files. All credentials fetched at runtime via Vault agent sidecar in Kubernetes.' },
+    { h: 'SECRETS MANAGED', tags: ['Database credentials (auto-rotate 24h)','API keys (Taurus, Securitize, Circle)','JWT signing keys','Kafka credentials','S3 access keys','Fireblocks API tokens','Chainlink node keys'] },
+    { h: 'SECURITY', text: 'Auto-rotation: database passwords every 24 hours (zero downtime via lease renewal). Audit log for every secret access. Vault sealed if >3 consecutive auth failures. Unseal requires 3-of-5 key holders.' }
+  ]
+},
+
+'github-actions': {
+  title: 'GitHub Actions CI/CD', subtitle: 'Automated build, test, deploy pipeline',
+  sections: [
+    { h: 'PIPELINES', code: 'Smart Contract Deploy:\n  forge test → slither audit\n  → certora verify → multisig propose\n  → timelock → deploy to Arbitrum\n\nBackend Services:\n  jest/mocha tests → docker build\n  → security scan → k8s deploy\n\nFrontend:\n  vitest → build → lighthouse\n  → deploy to Cloudflare Pages' },
+    { h: 'SECURITY', text: 'Secrets via Vault (never in GitHub). Branch protection: require 2 reviewer approvals. SLSA Level 2 provenance. Dependency scanning (Dependabot). Container scanning (Trivy).' },
+    { h: 'CONTRACT DEPLOYMENT', text: 'Mainnet deployments require: passing Certora formal verification, 3 independent audits, 4-of-7 multisig proposal, 7-day timelock. No bypasses — enforced by smart contract.' }
+  ]
+},
+
+'sentry': {
+  title: 'Sentry', subtitle: 'Error tracking for frontend + API',
+  sections: [
+    { h: 'COVERAGE', tags: ['Next.js frontend (browser)','React Native mobile','Node.js backend services','Rust trading engine','GraphQL resolver errors'] },
+    { h: 'FEATURES', text: 'Source maps for obfuscated production builds. User-context tagging (investor ID) for issue attribution. Release tracking — error rates per deployment. Performance monitoring (Core Web Vitals).' },
+    { h: 'ALERTS', text: 'New issue first seen → Slack notification. Issue spike (> 10x baseline) → PagerDuty. Critical path errors (compliance, trading, yield) → immediate SEV-1 escalation.' }
+  ]
+}
+
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   PANEL RENDER
+═══════════════════════════════════════════════════════════════ */
+let activeNode = null;
+
+function showDetail(id) {
+  const data = NODES[id];
+  if (!data) return;
+
+  // Deactivate previous
+  if (activeNode) activeNode.classList.remove('active');
+  activeNode = document.querySelector(`[onclick="showDetail('${id}')"]`);
+  if (activeNode) activeNode.classList.add('active');
+
+  document.getElementById('panelTitle').textContent = data.title;
+  document.getElementById('panelSubtitle').textContent = data.subtitle || '';
+
+  const body = document.getElementById('panelBody');
+  body.innerHTML = data.sections.map(s => {
+    let content = '';
+    if (s.text) content = `<div class="panel-text">${s.text}</div>`;
+    if (s.code) content = `<pre class="panel-code">${escHtml(s.code)}</pre>`;
+    if (s.tags) content = `<div class="panel-tags">${s.tags.map(t => `<span class="panel-tag">${escHtml(t)}</span>`).join('')}</div>`;
+    return `<div class="panel-section"><h4>${s.h}</h4>${content}</div>`;
+  }).join('');
+
+  document.getElementById('detailPanel').classList.add('open');
+  document.getElementById('panelOverlay').classList.add('visible');
+}
+
+function closeDetail() {
+  document.getElementById('detailPanel').classList.remove('open');
+  document.getElementById('panelOverlay').classList.remove('visible');
+  if (activeNode) { activeNode.classList.remove('active'); activeNode = null; }
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SEARCH
+═══════════════════════════════════════════════════════════════ */
+function handleSearch(val) {
+  const q = val.toLowerCase().trim();
+  let visible = 0;
+  document.querySelectorAll('.node').forEach(n => {
+    if (!q) {
+      n.classList.remove('hidden');
+      visible++;
+    } else {
+      const tags = (n.dataset.tags || '').toLowerCase();
+      const title = n.querySelector('.node-title')?.textContent.toLowerCase() || '';
+      const sub = n.querySelector('.node-sub')?.textContent.toLowerCase() || '';
+      const match = tags.includes(q) || title.includes(q) || sub.includes(q);
+      n.classList.toggle('hidden', !match);
+      if (match) visible++;
+    }
+  });
+  document.getElementById('nodeCount').textContent = `${visible} node${visible !== 1 ? 's' : ''} shown`;
+  // Show/hide zones based on whether they have visible nodes
+  document.querySelectorAll('.zone').forEach(z => {
+    if (!q) { z.classList.remove('dimmed'); return; }
+    const hasVisible = [...z.querySelectorAll('.node')].some(n => !n.classList.contains('hidden'));
+    z.classList.toggle('dimmed', !hasVisible);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ZONE FILTER
+═══════════════════════════════════════════════════════════════ */
+function filterZone(zone, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('searchBox').value = '';
+
+  document.querySelectorAll('.zone').forEach(z => {
+    if (zone === 'all') { z.classList.remove('dimmed'); }
+    else { z.classList.toggle('dimmed', z.dataset.zone !== zone); }
+  });
+  document.querySelectorAll('.node').forEach(n => n.classList.remove('hidden'));
+  const count = zone === 'all'
+    ? document.querySelectorAll('.node').length
+    : document.querySelectorAll(`[data-zone="${zone}"] .node`).length;
+  document.getElementById('nodeCount').textContent = `${count} nodes`;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FLOW TOGGLE
+═══════════════════════════════════════════════════════════════ */
+function toggleFlow(el) {
+  const isOpen = el.classList.toggle('open');
+  el.querySelector('.flow-toggle').textContent = isOpen ? '▲ Hide flow' : '▼ Show flow';
+}
+
+/* ── Init node count ─────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('nodeCount').textContent =
+    document.querySelectorAll('.node').length + ' nodes';
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+</script>
+</body>
+</html>
